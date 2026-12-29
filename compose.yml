@@ -1,0 +1,41 @@
+name: aper-site-oss
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: ${PHOTO_DB_NAME:?copy .env.example to .env}
+      MARIADB_USER: ${PHOTO_DB_USER:?copy .env.example to .env}
+      MARIADB_PASSWORD: ${PHOTO_DB_PASSWORD:?copy .env.example to .env}
+      MARIADB_ROOT_PASSWORD: ${PHOTO_DB_ROOT_PASSWORD:?copy .env.example to .env}
+    volumes: [db-data:/var/lib/mysql]
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  wordpress:
+    image: wordpress:6.8-php8.3-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ['127.0.0.1:${PHOTO_HTTP_PORT:-18081}:80']
+    environment: &wp-env
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${PHOTO_DB_NAME:?copy .env.example to .env}
+      WORDPRESS_DB_USER: ${PHOTO_DB_USER:?copy .env.example to .env}
+      WORDPRESS_DB_PASSWORD: ${PHOTO_DB_PASSWORD:?copy .env.example to .env}
+    volumes: &wp-vols
+      - wordpress-data:/var/www/html
+      - ./wp-content/themes/aper-theme:/var/www/html/wp-content/themes/aper-theme:ro
+      - ./wp-content/themes/thicklife-child:/var/www/html/wp-content/themes/thicklife-child:ro
+      - ./import_images:/var/www/html/import_images:ro
+  wpcli:
+    image: wordpress:cli-2.12.0-php8.3
+    profiles: [tools]
+    depends_on: [wordpress]
+    entrypoint: [sh, -c, 'while true; do sleep 3600; done']
+    environment: *wp-env
+    volumes: *wp-vols
+volumes:
+  db-data:
+  wordpress-data:

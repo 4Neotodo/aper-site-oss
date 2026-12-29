@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+*.sql
+*.sql.gz
+*.xlsx
+*.csv
+*.log
+backups/
+issues/
+import_images/*
+!import_images/.gitkeep
+wp-content/uploads/
